@@ -1,0 +1,42 @@
+{
+  "name": "blockprint",
+  "productName": "Blockprint",
+  "version": "1.7.0",
+  "description": "A bright, layer-by-layer block build planner with a picture library. Made by Shady Apple Studio.",
+  "main": "main.js",
+  "author": "Shady Apple Studio",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^44.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.shadyapple.blockprint",
+    "productName": "Blockprint",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**/*",
+      "app/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Blockprint"
+    }
+  }
+}

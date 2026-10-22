@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Only load things from inside the app itself. Nothing from the internet. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: bpplan:; style-src 'self'; font-src 'self' data:; script-src 'self'; worker-src 'self' blob:; frame-src bpplan:" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blockprint</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ======================= LIBRARY SCREEN ======================= -->
+  <section id="library-view" class="view">
+    <header class="lib-header">
+      <div class="brand">
+        <img src="icon.png" alt="" class="brand-icon" />
+        <div>
+          <h1>Blockprint</h1>
+          <p class="brand-sub">Your build library · by Shady Apple Studio</p>
+        </div>
+      </div>
+      <div class="lib-actions">
+        <div class="zoom-box" title="Make everything bigger or smaller to fit your screen (Ctrl + / Ctrl − / Ctrl 0)">
+          <button class="zoom-btn" id="zoom-out">A−</button><span id="zoom-label">100%</span><button class="zoom-btn" id="zoom-in">A+</button>
+        </div>
+        <button class="btn btn-ghost" id="btn-look" title="Colors, text size and grid lines">🌈 Look</button>
+        <button class="btn btn-ghost" id="btn-open-folder" title="Show where your builds are saved">📁 Builds Folder</button>
+        <button class="btn btn-purple" id="btn-assets" title="Real Minecraft textures, texture packs and mod blocks">🎨 Blocks &amp; Textures</button>
+        <button class="btn btn-yellow" id="btn-examples" title="Three example house plans to follow, made by Shady Apple Studio">🎁 Example plans</button>
+        <button class="btn btn-blue" id="btn-import" title="Bring in Blockprint files, Minecraft .nbt / .schem / .litematic files, and old MC Build Planner saves">📥 Import</button>
+        <button class="btn btn-green btn-big" id="btn-new">＋ New Build</button>
+      </div>
+    </header>
+
+    <div class="lib-toolbar">
+      <input id="lib-search" class="input search" type="search" placeholder="🔎  Search builds, notes, or tags…" />
+      <div id="type-filters" class="chip-row"></div>
+      <button class="chip" id="fav-filter" title="Show only favorites">⭐ Favorites</button>
+    </div>
+    <div class="lib-subbar">
+      <div id="tag-filters" class="chip-row"></div>
+      <label class="sort-label">Sort by
+        <select id="lib-sort" class="input select" title="Sort builds">
+          <option value="updated">Last edited</option>
+          <option value="created">Newest made</option>
+          <option value="name">Name A–Z</option>
+        </select>
+      </label>
+    </div>
+
+    <main id="lib-grid" class="lib-grid"></main>
+    <div id="lib-empty" class="lib-empty hidden"></div>
+  </section>
+
+  <!-- ======================= PLANNER SCREEN ======================= -->
+  <section id="editor-view" class="view hidden">
+    <header class="ed-header">
+      <button class="btn btn-ghost" id="btn-back" title="Back to your library">← Library</button>
+      <img src="icon.png" alt="" class="ed-icon" />
+      <input id="ed-name" class="input name-input" placeholder="Build name…" />
+      <select id="ed-type" class="input select" title="What kind of build is this?"></select>
+      <button class="star-btn" id="ed-fav" title="Favorite">☆</button>
+      <div class="ed-spacer"></div>
+      <button class="btn btn-ghost icon-btn" id="btn-undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+      <button class="btn btn-ghost icon-btn" id="btn-redo" title="Redo (Ctrl+Y)">↷ Redo</button>
+      <span id="save-status" class="save-pill">Saved ✓</span>
+      <button class="btn btn-ghost" id="btn-plan" title="Show the house plans attached to this build (press P)">📐 Plan</button>
+      <button class="btn btn-yellow" id="btn-3d" title="Show your build in 3D (press 3)">🧊 3D View</button>
+      <button class="btn btn-purple" id="btn-export-png" title="Save a picture of the plan">🖼 Picture</button>
+      <button class="btn btn-blue" id="btn-export" title="Save as a Blockprint file or a Minecraft structure">💾 Export</button>
+      <button class="btn btn-ghost icon-only" id="btn-assets-ed" title="Blocks &amp; Textures">🎨</button>
+      <button class="btn btn-ghost icon-only" id="btn-look-ed" title="Colors, text size and grid lines">🌈</button>
+    </header>
+
+    <div class="ed-body">
+      <!-- Left: tools and blocks -->
+      <aside class="panel left-panel">
+        <div class="panel-section">
+          <div class="label">Grid size</div>
+          <div class="seg" id="size-buttons"></div>
+        </div>
+
+        <div class="panel-section">
+          <div class="label">Tools</div>
+          <div class="seg" id="tool-buttons"></div>
+          <div class="current-block">
+            <span id="current-swatch" class="swatch big"></span>
+            <span class="current-text"><span id="current-name">Stone</span><span id="current-shape" class="shape-tag"></span></span>
+          </div>
+          <div id="placement" class="placement hidden"></div>
+          <div class="hint">Right-drag erases · Alt+click or middle-click picks a block</div>
+        </div>
+
+        <div class="drawer" id="drawer">
+          <div class="drawer-head">
+            <span class="label">🧺 Block drawer</span>
+            <button class="mini-btn" id="drawer-add" title="Put the block you're holding in the drawer">＋ This block</button>
+            <button class="mini-btn" id="drawer-fill" title="Put every block this build uses in the drawer">＋ All used</button>
+          </div>
+          <div class="drawer-tiles" id="drawer-tiles"></div>
+        </div>
+
+        <div class="palette-head">
+          <select id="palette-set" class="input select palette-set" title="Pick a block tab"></select>
+          <input id="palette-search" class="input palette-search" type="search" placeholder="🔎 Search all blocks (Ctrl+F)" />
+        </div>
+        <div class="palette" id="palette"></div>
+      </aside>
+
+      <!-- Middle: layers, grid, notes -->
+      <div class="center">
+        <div class="layer-row">
+          <div class="layer-bar" id="layer-bar"></div>
+          <div class="layer-tools" title="Tools for the layer you're on">
+            <button class="btn btn-small btn-blue" id="btn-copy" title="Copy this whole layer">📋 Copy</button>
+            <button class="btn btn-small btn-green" id="btn-paste" title="Paste over this layer">📌 Paste</button>
+            <button class="btn btn-small btn-green" id="btn-paste-new" title="Paste as a brand new layer on top">➕ New</button>
+            <button class="btn btn-small btn-red" id="btn-clear" title="Clear every block on this layer">🗑 Clear</button>
+          </div>
+          <div class="layer-tools panel-toggles" title="Show or hide the side panels to give the grid more room">
+            <span class="label">Show</span>
+            <button id="pt-left" title="The blocks panel on the left">🧱 Blocks</button>
+            <button id="pt-right" title="The materials list on the right">📦 List</button>
+            <button id="pt-notes" title="Notes and tags under the grid">📝 Notes</button>
+          </div>
+        </div>
+        <div class="work-row">
+          <div class="grid-area" id="grid-area">
+            <div class="grid-scroll" id="grid-scroll">
+              <div class="grid" id="grid"></div>
+            </div>
+            <div class="grid-zoom" title="Zoom the grid in and out. Ctrl + mouse wheel works too. Hold Space and drag to slide around.">
+              <button id="gz-out" title="Zoom out (−)">－</button><span id="gz-label">Fit</span><button id="gz-in" title="Zoom in (+)">＋</button><button id="gz-fit" title="Fit the whole grid (0)">⤢ Fit</button><button id="gz-mirror" class="mirror-btn" title="Mirror (M)">🪞 Mirror</button>
+            </div>
+            <div class="grid-coords hidden" id="grid-coords"></div>
+          </div>
+          <div class="plan-panel hidden" id="plan-panel">
+            <div class="view3d-bar plan-bar">
+              <span class="view3d-title">📐 Plan</span>
+              <select id="plan-pick" class="input select plan-pick" title="Pick a plan"></select>
+              <button class="chip small-chip" id="plan-add" title="Attach a PDF, web page (HTML) or picture to this build">＋ Attach</button>
+              <span class="plan-zoom" id="plan-zoom-box">
+                <button class="chip small-chip" id="plan-zoom-out" title="Zoom out (Ctrl + wheel)">🔍−</button>
+                <span id="plan-zoom-label">100%</span>
+                <button class="chip small-chip" id="plan-zoom-in" title="Zoom in (Ctrl + wheel)">🔍+</button>
+                <button class="chip small-chip" id="plan-fit" title="Fit the width of the panel">↔ Fit</button>
+              </span>
+              <span class="plan-pages-nav" id="plan-pages-nav">
+                <button class="chip small-chip" id="plan-prev" title="Previous page">◀</button>
+                <span id="plan-page-label">1 / 1</span>
+                <button class="chip small-chip" id="plan-next" title="Next page">▶</button>
+              </span>
+              <button class="chip small-chip" id="plan-full" title="Make the plan fill the whole screen (Esc to go back)">⛶</button>
+              <button class="chip small-chip" id="plan-open" title="Open this plan in its normal program">↗ Open</button>
+              <button class="chip small-chip" id="plan-remove" title="Take this plan off the build (it goes to the Recycle Bin)">🗑</button>
+            </div>
+            <div class="plan-host" id="plan-host"></div>
+          </div>
+          <div class="view3d hidden" id="view3d">
+            <div class="view3d-bar">
+              <span class="view3d-title">🧊 3D Preview</span>
+              <button class="chip small-chip" id="v3-upto" title="Only show the layers up to the one you're painting, like watching it get built">🏗 Build-up mode</button>
+              <button class="chip small-chip" id="v3-spin" title="Slowly turn the build">🔄 Spin</button>
+              <button class="chip small-chip" id="v3-night" title="Day or night. At night, torches and lava light things up!">☀️ Day</button>
+              <button class="chip small-chip" id="v3-reset" title="Put the camera back">🎯 Reset</button>
+              <button class="chip small-chip" id="v3-snap" title="Save a picture of this 3D view">📸 Snapshot</button>
+              <button class="chip small-chip walk-chip" id="v3-walk" title="Walk around inside your build like a game (press G)">🚶 Walk</button>
+              <button class="chip small-chip" id="v3-full" title="Make the 3D view fill the whole window (F11 or Esc to go back)">⛶ Full screen</button>
+            </div>
+            <div class="view3d-host" id="view3d-host">
+              <div class="walk-hud hidden" id="walk-hud">
+                <div class="crosshair"></div>
+                <div class="walk-help" id="walk-help">
+                  <b>🚶 Walk mode</b> · <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · Mouse looks around · <kbd>Space</kbd> jump · <kbd>Shift</kbd> run · <kbd>F</kbd> fly · Right-click opens doors · <kbd>Esc</kbd> stop
+                </div>
+                <div class="walk-click hidden" id="walk-click">Click the view to look around with your mouse (or hold the left button and drag)</div>
+              </div>
+            </div>
+            <div class="view3d-hint">Drag to spin · Scroll to zoom · Right-drag to slide</div>
+          </div>
+        </div>
+        <div class="notes-area">
+          <label class="label" for="layer-notes">Notes for <span id="notes-layer-name">Layer 1</span></label>
+          <textarea id="layer-notes" class="input notes" placeholder="Build steps, door spots, reminders for this layer…"></textarea>
+          <label class="label" for="ed-tags">Tags <span class="muted">(split with commas)</span></label>
+          <input id="ed-tags" class="input" placeholder="cozy, oak, starter house" />
+        </div>
+      </div>
+
+      <!-- Right: materials -->
+      <aside class="panel right-panel">
+        <div class="mat-head">
+          <div class="mat-title">📦 Materials</div>
+          <div class="muted small">All layers, all blocks</div>
+        </div>
+        <div id="materials" class="materials"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ======================= POP-UP WINDOWS ======================= -->
+  <div id="modal-backdrop" class="backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true">
+      <h2 id="modal-title"></h2>
+      <div id="modal-body"></div>
+      <div class="modal-actions" id="modal-actions"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="blocks.js"></script>
+  <script src="examples/examples.js"></script>
+  <script src="starter-textures.js"></script>
+  <script src="textures.js"></script>
+  <script src="storage.js"></script>
+  <script src="app.js"></script>
+  <script type="module" src="viewer3d.js"></script>
+  <script type="module" src="plans.js"></script>
+</body>
+</html>

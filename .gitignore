@@ -1,0 +1,9 @@
+# Things that don't go into the GitHub repository
+node_modules/
+dist/
+versions/
+build/*.zip
+*.log
+~$*
+.DS_Store
+Thumbs.db
