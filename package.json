@@ -1,7 +1,7 @@
 {
   "name": "blockprint",
   "productName": "Blockprint",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "A bright, layer-by-layer block build planner with a picture library. Made by Shady Apple Studio.",
   "main": "main.js",
   "author": "Shady Apple Studio",

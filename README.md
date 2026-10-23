@@ -214,3 +214,9 @@ Blockprint is a fan-made tool. It is not an official Minecraft product and is no
 * **3D snapshots** leave out the yellow layer frame.
 * Blockprint now saves the curved rail picture from Minecraft. It reads your game file again by itself the first time you open 1.7.
 * New files: **KNOWN-BUGS.md**, and **docs\ITCH-PAGE.md** (a draft of the itch.io page).
+
+## What's new in 1.7.1 (from Starsha's bug notes, pages 59 and 60)
+
+* **🪞 Mirror lines up with your build.** The mirror used to flip across the middle of the grid only, so a build that wasn't centered got copied to the wrong spot. Now you can move the mirror line: **right-click the 🪞 button** to put it down the middle of your build, or **Shift+click a square** to put it there. Each build remembers its own line. The pink line shows where it really is, and the row/column tag tells you how far you are from it.
+* **Hillside Garage Loft stairs.** The second stair sat right inside the side door, so you couldn't walk in. The stairs now start with a step in column 11, then climb the right wall and pass OVER the door (the design from page 59). Fixed in the example, its house sheet, and the saved copy in your library.
+* New file: **docs\BUG-NOTES.md**, a log of each bug, what caused it, and how it was fixed.

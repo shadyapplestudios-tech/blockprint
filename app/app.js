@@ -149,6 +149,8 @@ function normalizeBuild(data) {
     // true when Layer 1 is the 🌱 Ground layer (paths, farmland and ponds
     // that sit IN the grass instead of on top of it)
     ground: !!data.ground && layers.length > 1,
+    // where the mirror line sits (counted in half-squares; missing = the middle of the grid)
+    mirrorAt: data.mirrorAt && Number.isInteger(data.mirrorAt.c2) && Number.isInteger(data.mirrorAt.r2) ? { c2: data.mirrorAt.c2, r2: data.mirrorAt.r2 } : null,
     // house plans attached to this build (the files live in Documents\Blockprint\Plans)
     drawer: Array.isArray(data.drawer) ? data.drawer.filter((n) => typeof n === "string").slice(0, 60) : [],
     plans: Array.isArray(data.plans) ? data.plans.filter((p) => p && typeof p.file === "string" && ["pdf", "html", "image"].includes(p.kind))
@@ -854,6 +856,7 @@ function changeGridSize(n) {
   if (n === build.gridSize) return;
   pushHistory();
   build.gridSize = n;
+  build.mirrorAt = null; // the mirror line goes back to the middle of the new grid
   build.layers.forEach((l) => (l.cells = fitCells(l.cells, n)));
   afterBigChange();
   toast(`Grid is now ${n}×${n} · Ctrl+Z to undo`);
@@ -1072,9 +1075,11 @@ function drawGuides() {
   const midLine = (dir) => `linear-gradient(${dir}, transparent ${mid - 1}px, var(--guide-mid) ${mid - 1}px ${mid + 1}px, transparent ${mid + 1}px)`;
   const parts = [];
   // the mirror line(s) are thick, so you can see where the mirror flips
-  const thick = (dir) => `linear-gradient(${dir}, transparent ${mid - 2}px, #e40cbb ${mid - 2}px ${mid + 2}px, transparent ${mid + 2}px)`;
-  if (mirror === "lr" || mirror === "both") parts.push(thick("90deg"));
-  if (mirror === "fb" || mirror === "both") parts.push(thick("180deg"));
+  // (it sits wherever the mirror line is, which isn't always the middle)
+  const ax = mirrorAxis(), at = (h2) => Math.round(((h2 + 1) / 2) * P - gap / 2);
+  const thick = (dir, m) => `linear-gradient(${dir}, transparent ${m - 2}px, #e40cbb ${m - 2}px ${m + 2}px, transparent ${m + 2}px)`;
+  if (mirror === "lr" || mirror === "both") parts.push(thick("90deg", at(ax.c2)));
+  if (mirror === "fb" || mirror === "both") parts.push(thick("180deg", at(ax.r2)));
   if (look.centerLine) parts.push(midLine("90deg"), midLine("180deg"));
   parts.push(line("90deg", "var(--guide)"), line("180deg", "var(--guide)"));
   g.style.backgroundImage = parts.join(",");
@@ -1170,21 +1175,61 @@ function setMirror(m) {
   renderMirror();
   if (build) drawGuides();
 }
+// Clicking the 🪞 button goes off -> left/right -> front/back -> all four -> off.
+// The line stays where you put it (it's saved with the build).
+function nextMirror() {
+  setMirror(MIRRORS[(MIRRORS.indexOf(mirror) + 1) % MIRRORS.length]);
+  toast("🪞 " + MIRROR_WORDS[mirror] + (mirror !== "off" ? " · Shift+click a square to move the line, right-click 🪞 to center it on your build" : ""));
+}
 function renderMirror() {
   const b = $("gz-mirror");
   if (!b) return;
   b.textContent = { off: "🪞 Mirror", lr: "🪞 ↔", fb: "🪞 ↕", both: "🪞 ✚" }[mirror];
   b.classList.toggle("on", mirror !== "off");
-  b.title = MIRROR_WORDS[mirror] + " · click to change (M)";
+  b.title = MIRROR_WORDS[mirror] + " · click to change (M) · right-click: line to the middle of your build · Shift+click a square: line goes there";
+}
+// Where the mirror line sits. It's counted in HALF squares, so it can go
+// right down the middle of a square (odd-width builds, like 15 wide) or on
+// the line between two squares (even-width builds, like 16 wide).
+//   c2 = 2 x the column of the line, r2 = 2 x the row of the line
+// A square at column c lands on column (c2 - c) on the other side.
+function mirrorAxis() {
+  const n = build.gridSize, mid = n - 1, a = build.mirrorAt;
+  const ok = (v) => Number.isInteger(v) && v >= 0 && v <= 2 * (n - 1);
+  return { c2: a && ok(a.c2) ? a.c2 : mid, r2: a && ok(a.r2) ? a.r2 : mid };
+}
+// Finds the middle of everything you've built (all layers), so the mirror
+// line can sit right down the middle of your house instead of the grid.
+function buildMiddle() {
+  const n = build.gridSize;
+  let r0 = n, r1 = -1, c0 = n, c1 = -1;
+  for (const l of build.layers) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    if (!l.cells[r][c]) continue;
+    if (r < r0) r0 = r; if (r > r1) r1 = r; if (c < c0) c0 = c; if (c > c1) c1 = c;
+  }
+  return r1 < 0 ? null : { c2: c0 + c1, r2: r0 + r1 };
+}
+function setMirrorAt(a, words) {
+  build.mirrorAt = a;
+  drawGuides(); markDirty();
+  if (words) toast(words);
+}
+function centerMirrorOnBuild(quiet) {
+  const m = buildMiddle();
+  if (!m) { if (!quiet) toast("There's nothing built yet, so the mirror line stays in the middle of the grid."); return; }
+  setMirrorAt(m, quiet ? null : "🪞 The mirror line is now down the middle of your build.");
 }
 // The square(s) that copy this one: [row, column, flipLR, flipFB]
 function mirrorTargets(r, c) {
-  const n = build.gridSize, out = [[r, c, false, false]];
-  if (mirror === "lr" || mirror === "both") out.push([r, n - 1 - c, true, false]);
-  if (mirror === "fb" || mirror === "both") out.push([n - 1 - r, c, false, true]);
-  if (mirror === "both") out.push([n - 1 - r, n - 1 - c, true, true]);
+  const n = build.gridSize, { c2, r2 } = mirrorAxis(), out = [[r, c, false, false]];
+  if (mirror === "lr" || mirror === "both") out.push([r, c2 - c, true, false]);
+  if (mirror === "fb" || mirror === "both") out.push([r2 - r, c, false, true]);
+  if (mirror === "both") out.push([r2 - r, c2 - c, true, true]);
   const seen = new Set();
-  return out.filter(([rr, cc]) => { const k = rr + "," + cc; if (seen.has(k)) return false; seen.add(k); return true; });
+  return out.filter(([rr, cc]) => {
+    if (rr < 0 || cc < 0 || rr >= n || cc >= n) return false; // the other side is off the grid
+    const k = rr + "," + cc; if (seen.has(k)) return false; seen.add(k); return true;
+  });
 }
 // Turns a block to match its mirror side: stairs facing east on the
 // left become stairs facing west on the right, and so on.
@@ -1299,7 +1344,10 @@ function setupGridMouse() {
     const cell = cellFromPoint(e.clientX, e.clientY), box = $("grid-coords");
     if (cell && build && look.coords) {
       const n = build.gridSize, r = +cell.dataset.r, c = +cell.dataset.c;
-      box.textContent = `${layer().name} · row ${r + 1} · column ${c + 1}` + (n % 2 === 0 ? `  (${Math.abs(c + 0.5 - n / 2) + 0.5} from the middle)` : "");
+      const ax = mirrorAxis(), fromLine = mirror === "fb" ? Math.abs(2 * r - ax.r2) / 2 : Math.abs(2 * c - ax.c2) / 2;
+      box.textContent = `${layer().name} · row ${r + 1} · column ${c + 1}` + (mirror !== "off"
+        ? `  (${fromLine} from the mirror line)`
+        : n % 2 === 0 ? `  (${Math.abs(c + 0.5 - n / 2) + 0.5} from the middle)` : "");
       box.classList.remove("hidden");
     } else box.classList.add("hidden");
   });
@@ -1325,6 +1373,12 @@ function setupGridMouse() {
     const r = +cell.dataset.r, c = +cell.dataset.c;
     if (e.button === 1 || e.altKey || tool === "pick") { pickAt(r, c); return; }
     if (e.ctrlKey && e.button === 0) { toggleOpenAt(active, r, c); return; }
+    // Shift+click with the mirror on: the mirror line moves to this square
+    if (e.shiftKey && e.button === 0 && mirror !== "off") {
+      const a = mirrorAxis();
+      setMirrorAt({ c2: mirror === "fb" ? a.c2 : 2 * c, r2: mirror === "lr" ? a.r2 : 2 * r }, "🪞 Mirror line moved. Right-click the 🪞 button to put it back in the middle of your build.");
+      return;
+    }
     const mode = e.button === 2 || tool === "erase" ? "erase" : tool;
     pushHistory();
     if (mode === "fill") {
@@ -2348,7 +2402,8 @@ function setupEvents() {
   $("gz-in").onclick = () => gridZoomStep(1);
   $("gz-out").onclick = () => gridZoomStep(-1);
   $("gz-fit").onclick = () => setGridZoom(1);
-  $("gz-mirror").onclick = () => { setMirror(MIRRORS[(MIRRORS.indexOf(mirror) + 1) % MIRRORS.length]); toast("🪞 " + MIRROR_WORDS[mirror]); };
+  $("gz-mirror").onclick = () => nextMirror();
+  $("gz-mirror").oncontextmenu = (e) => { e.preventDefault(); if (build && mirror !== "off") centerMirrorOnBuild(false); };
   renderMirror();
   $("pt-left").onclick = () => togglePanel("left");
   $("pt-right").onclick = () => togglePanel("right");
@@ -2391,7 +2446,7 @@ function setupEvents() {
       place.l = { null: "stand", stand: "hang", hang: null }[place.l];
       placementChanged("Lantern: " + (place.l ? place.l === "hang" ? "hanging" : "standing" : "automatic"));
     }
-    else if (k === "m") { setMirror(MIRRORS[(MIRRORS.indexOf(mirror) + 1) % MIRRORS.length]); toast("🪞 " + MIRROR_WORDS[mirror]); }
+    else if (k === "m") nextMirror();
     else if (e.key === "+" || e.key === "=") gridZoomStep(1);
     else if (e.key === "-" || e.key === "_") gridZoomStep(-1);
     else if (e.key === "0") setGridZoom(1);

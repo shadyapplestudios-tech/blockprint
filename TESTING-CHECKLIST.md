@@ -1,4 +1,13 @@
-# Blockprint 1.7 · Testing Checklist ✅
+# Blockprint 1.7.1 · Testing Checklist ✅
+
+## New in 1.7.1 (your notebook pages 59 and 60)
+- [ ] Open a build that isn't in the middle of the grid. Turn on **🪞 Mirror**, then **right-click the 🪞 button**. The pink line jumps to the middle of your build
+- [ ] Paint on one side. The copy lands in the matching spot on the other side, not shifted
+- [ ] **Shift+click** a square with the mirror on. The line moves through that square
+- [ ] Close the build and open it again. The line is still where you left it
+- [ ] Change the grid size. The line goes back to the middle of the grid
+- [ ] Open **Hillside Garage Loft** and look at Layers 1 to 5. The stairs climb over the side door
+- [ ] Send it to a world and walk in through the side door, then up the stairs to the loft
 
 ## New in 1.7 (your notebook pages 53 to 58)
 - [ ] Paint a loop of **rails**. The corners curve by themselves
